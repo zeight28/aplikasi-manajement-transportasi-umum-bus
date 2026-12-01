@@ -1,11 +1,12 @@
+
 import streamlit as st
 from sqlalchemy.orm import joinedload
 
+from database.db import get_session
 from models.bus_ekonomi import BusEkonomi
 from models.bus_eksekutif import BusEksekutif
 from models.jadwal import Jadwal
 from models.kendaraan import Kendaraan
-from database import SessionLocal
 
 
 def tampilkan_admin():
@@ -26,14 +27,12 @@ def tampilkan_admin():
         ]
     )
 
-    # Isi halaman Admin akan kita pindahkan ke sini.
-
+    # HALAMAN BERANDA ADMIN
     if menu == "Beranda Admin":
         st.title("Dashboard Admin")
         st.write("Selamat datang di halaman pengelolaan bus.")
 
         st.divider()
-
         st.subheader("Ringkasan Data")
 
         col1, col2, col3, col4 = st.columns(4)
@@ -63,17 +62,19 @@ def tampilkan_admin():
             )
 
         st.divider()
-
         st.subheader("Informasi Admin")
-        st.info("Gunakan menu di sebelah kiri untuk mengelola data sistem pemesanan tiket bus.")
 
+        st.info(
+            "Gunakan menu di sebelah kiri untuk mengelola "
+            "data sistem pemesanan tiket bus."
+        )
+
+    # HALAMAN DATA KENDARAAN
     elif menu == "Data Kendaraan":
         st.title("Manajemen Data Kendaraan")
         st.write("Kelola data bus yang digunakan dalam sistem.")
 
         st.divider()
-
-        # FORM TAMBAH KENDARAAN
         st.subheader("Tambah Kendaraan")
 
         with st.form("form_tambah_kendaraan"):
@@ -102,7 +103,6 @@ def tampilkan_admin():
                     step=1000
                 )
 
-
             tombol_simpan = st.form_submit_button(
                 "Simpan Kendaraan",
                 use_container_width=True
@@ -110,15 +110,22 @@ def tampilkan_admin():
 
             if tombol_simpan:
 
+                id_kendaraan = id_kendaraan.strip().upper()
+                plat_nomor = plat_nomor.strip().upper()
+
                 if not id_kendaraan or not plat_nomor:
-                    st.warning("ID kendaraan dan plat nomor harus diisi.")
+                    st.warning(
+                        "ID kendaraan dan plat nomor harus diisi."
+                    )
 
                 elif any(
                     k.id_kendaraan.lower() == id_kendaraan.lower()
                     or k.plat_nomor.lower() == plat_nomor.lower()
                     for k in st.session_state.kendaraan
                 ):
-                    st.error("ID kendaraan atau plat nomor sudah digunakan.")
+                    st.error(
+                        "ID kendaraan atau plat nomor sudah digunakan."
+                    )
 
                 else:
                     if jenis_bus == "Bus Ekonomi":
@@ -128,7 +135,6 @@ def tampilkan_admin():
                             kapasitas,
                             tarif_per_km
                         )
-
                     else:
                         kendaraan_baru = BusEksekutif(
                             id_kendaraan,
@@ -137,7 +143,7 @@ def tampilkan_admin():
                             tarif_per_km
                         )
 
-                    db = SessionLocal()
+                    db = get_session()
 
                     try:
                         db.add(kendaraan_baru)
@@ -147,19 +153,21 @@ def tampilkan_admin():
                             Kendaraan
                         ).all()
 
-                        st.success("Kendaraan berhasil ditambahkan!")
+                        st.success(
+                            "Kendaraan berhasil ditambahkan!"
+                        )
                         st.rerun()
 
                     except Exception as e:
                         db.rollback()
-                        st.error(f"Gagal menyimpan kendaraan: {e}")
+                        st.error(
+                            f"Gagal menyimpan kendaraan: {e}"
+                        )
 
                     finally:
                         db.close()
 
         st.divider()
-
-        # DAFTAR KENDARAAN
         st.subheader("Daftar Kendaraan")
 
         if not st.session_state.kendaraan:
@@ -192,7 +200,6 @@ def tampilkan_admin():
                             st.write(f"✓ {fasilitas}")
 
                     st.divider()
-
                     st.write("**Simulasi Tarif Perjalanan**")
 
                     jarak = st.number_input(
@@ -227,13 +234,17 @@ def tampilkan_admin():
 
                         if kendaraan_digunakan:
                             st.error(
-                                "Kendaraan tidak bisa dihapus karena masih digunakan dalam jadwal."
+                                "Kendaraan tidak bisa dihapus karena "
+                                "masih digunakan dalam jadwal."
                             )
+
                         else:
-                            db = SessionLocal()
+                            db = get_session()
 
                             try:
-                                kendaraan_db = db.query(Kendaraan).filter_by(
+                                kendaraan_db = db.query(
+                                    Kendaraan
+                                ).filter_by(
                                     id_kendaraan=k.id_kendaraan
                                 ).first()
 
@@ -245,20 +256,24 @@ def tampilkan_admin():
                                     Kendaraan
                                 ).all()
 
-                                st.success("Kendaraan berhasil dihapus.")
+                                st.success(
+                                    "Kendaraan berhasil dihapus."
+                                )
                                 st.rerun()
 
                             except Exception as e:
                                 db.rollback()
-                                st.error(f"Gagal menghapus kendaraan: {e}")
+                                st.error(
+                                    f"Gagal menghapus kendaraan: {e}"
+                                )
 
                             finally:
                                 db.close()
-        
 
-    
+    # HALAMAN KELOLA JADWAL
     elif menu == "Kelola Jadwal":
-        db = SessionLocal()
+
+        db = get_session()
 
         try:
             st.session_state.jadwal = db.query(Jadwal).options(
@@ -267,17 +282,16 @@ def tampilkan_admin():
 
         finally:
             db.close()
+
         st.title("Manajemen Jadwal Bus")
         st.write("Tambah dan kelola jadwal keberangkatan bus.")
 
         st.divider()
-
-        # FORM TAMBAH JADWAL
         st.subheader("Tambah Jadwal")
 
         if not st.session_state.kendaraan:
             st.warning(
-        "Belum ada kendaraan. Tambahkan kendaraan terlebih dahulu."
+                "Belum ada kendaraan. Tambahkan kendaraan terlebih dahulu."
             )
 
         else:
@@ -317,10 +331,17 @@ def tampilkan_admin():
                 if tombol_simpan:
 
                     if not asal.strip() or not tujuan.strip():
-                        st.warning("Kota asal dan tujuan harus diisi.")
+                        st.warning(
+                            "Kota asal dan tujuan harus diisi."
+                        )
 
-                    elif asal.strip().lower() == tujuan.strip().lower():
-                        st.error("Kota asal dan tujuan tidak boleh sama.")
+                    elif (
+                        asal.strip().lower()
+                        == tujuan.strip().lower()
+                    ):
+                        st.error(
+                            "Kota asal dan tujuan tidak boleh sama."
+                        )
 
                     else:
                         nomor = max(
@@ -346,22 +367,28 @@ def tampilkan_admin():
 
                         if jadwal_baru.validasi_jadwal():
 
-                            db = SessionLocal()
+                            db = get_session()
 
                             try:
                                 db.add(jadwal_baru)
                                 db.commit()
 
-                                st.session_state.jadwal = db.query(Jadwal).options(
+                                st.session_state.jadwal = db.query(
+                                    Jadwal
+                                ).options(
                                     joinedload(Jadwal.kendaraan)
                                 ).all()
 
-                                st.success("Jadwal berhasil ditambahkan!")
+                                st.success(
+                                    "Jadwal berhasil ditambahkan!"
+                                )
                                 st.rerun()
 
                             except Exception as e:
                                 db.rollback()
-                                st.error(f"Gagal menyimpan jadwal: {e}")
+                                st.error(
+                                    f"Gagal menyimpan jadwal: {e}"
+                                )
 
                             finally:
                                 db.close()
@@ -370,8 +397,6 @@ def tampilkan_admin():
                             st.error("Data jadwal tidak valid.")
 
         st.divider()
-
-        # DAFTAR JADWAL
         st.subheader("Daftar Jadwal Bus")
 
         if not st.session_state.jadwal:
@@ -395,7 +420,9 @@ def tampilkan_admin():
                         st.text(j.kendaraan.get_info())
 
                         if isinstance(j.kendaraan, BusEksekutif):
-                            st.write("**Fasilitas Bus Eksekutif:**")
+                            st.write(
+                                "**Fasilitas Bus Eksekutif:**"
+                            )
 
                             for fasilitas in j.kendaraan.fasilitas:
                                 st.write(f"✓ {fasilitas}")
@@ -406,10 +433,12 @@ def tampilkan_admin():
                         "Hapus Jadwal",
                         key=f"hapus_jadwal_{j.id_jadwal}"
                     ):
-                        db = SessionLocal()
+                        db = get_session()
 
                         try:
-                            jadwal_db = db.query(Jadwal).filter_by(
+                            jadwal_db = db.query(
+                                Jadwal
+                            ).filter_by(
                                 id_jadwal=j.id_jadwal
                             ).first()
 
@@ -417,21 +446,27 @@ def tampilkan_admin():
                                 db.delete(jadwal_db)
                                 db.commit()
 
-                            st.session_state.jadwal = db.query(Jadwal).options(
+                            st.session_state.jadwal = db.query(
+                                Jadwal
+                            ).options(
                                 joinedload(Jadwal.kendaraan)
                             ).all()
 
-                            st.success("Jadwal berhasil dihapus.")
+                            st.success(
+                                "Jadwal berhasil dihapus."
+                            )
                             st.rerun()
 
                         except Exception as e:
                             db.rollback()
-                            st.error(f"Gagal menghapus jadwal: {e}")
+                            st.error(
+                                f"Gagal menghapus jadwal: {e}"
+                            )
 
                         finally:
                             db.close()
 
-
+    # HALAMAN DATA PELANGGAN
     elif menu == "Data Pelanggan":
         st.title("Data Pelanggan")
 
@@ -443,6 +478,7 @@ def tampilkan_admin():
                 st.write(p.get_info())
                 st.divider()
 
+    # HALAMAN DATA PEMESANAN
     elif menu == "Pemesanan":
         st.title("Data Pemesanan")
         st.write("Daftar seluruh pemesanan tiket pelanggan.")
@@ -477,7 +513,9 @@ def tampilkan_admin():
                             f"**Nomor HP:** {p.pelanggan.no_hp}"
                         )
                     else:
-                        st.write("Data pelanggan tidak tersedia.")
+                        st.write(
+                            "Data pelanggan tidak tersedia."
+                        )
 
                     st.divider()
 
@@ -486,10 +524,13 @@ def tampilkan_admin():
 
                     if p.jadwal:
                         st.write(
-                            f"**Rute:** {p.jadwal.asal} → {p.jadwal.tujuan}"
+                            f"**Rute:** {p.jadwal.asal} → "
+                            f"{p.jadwal.tujuan}"
                         )
+
                         st.write(
-                            f"**Jam Keberangkatan:** {p.jadwal.jam_berangkat}"
+                            f"**Jam Keberangkatan:** "
+                            f"{p.jadwal.jam_berangkat}"
                         )
 
                         if p.jadwal.kendaraan:
@@ -505,15 +546,24 @@ def tampilkan_admin():
                             st.write(
                                 f"**Plat Nomor:** {kendaraan.plat_nomor}"
                             )
+
                     else:
-                        st.write("Data jadwal tidak tersedia.")
+                        st.write(
+                            "Data jadwal tidak tersedia."
+                        )
 
                     st.divider()
 
                     # Informasi pembayaran
                     st.subheader("Detail Pemesanan")
 
-                    st.write(f"**Tanggal Pesan:** {p.tanggal_pesan}")
-                    st.write(f"**Jumlah Tiket:** {p.jumlah_kursi}")
-                    st.write(f"**Total Harga:** Rp{p.total_harga:,.0f}")
+                    st.write(
+                        f"**Tanggal Pesan:** {p.tanggal_pesan}"
+                    )
+                    st.write(
+                        f"**Jumlah Tiket:** {p.jumlah_kursi}"
+                    )
+                    st.write(
+                        f"**Total Harga:** Rp{p.total_harga:,.0f}"
+                    )
                     st.write(f"**Status:** {p.status}")

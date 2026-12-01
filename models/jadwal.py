@@ -2,7 +2,7 @@
 from sqlalchemy import Column, String, Float, ForeignKey
 from sqlalchemy.orm import relationship
 
-from database import Base
+from database.db import Base
 
 
 class Jadwal(Base):
@@ -25,9 +25,15 @@ class Jadwal(Base):
         back_populates="jadwal"
     )
 
-    def __init__(self, id_jadwal, asal, tujuan,
-                 jam_berangkat, jarak_km, kendaraan=None):
-
+    def __init__(
+        self,
+        id_jadwal,
+        asal,
+        tujuan,
+        jam_berangkat,
+        jarak_km,
+        kendaraan=None
+    ):
         self.id_jadwal = id_jadwal
         self.asal = asal
         self.tujuan = tujuan
@@ -51,13 +57,13 @@ class Jadwal(Base):
         if not self.asal or not self.tujuan:
             return False
 
-        if self.asal == self.tujuan:
+        if self.asal.strip().lower() == self.tujuan.strip().lower():
             return False
 
         if not self.jam_berangkat:
             return False
 
-        if self.jarak_km <= 0:
+        if self.jarak_km is None or self.jarak_km <= 0:
             return False
 
         return True

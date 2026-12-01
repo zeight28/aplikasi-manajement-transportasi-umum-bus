@@ -1,3 +1,4 @@
+
 from .db import (
     Base,
     DATABASE_PATH,

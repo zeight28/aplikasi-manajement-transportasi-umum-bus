@@ -1,15 +1,16 @@
+
 import streamlit as st
 from datetime import datetime
+from sqlalchemy.orm import joinedload
 
-from models.bus_ekonomi import BusEkonomi
 from models.bus_eksekutif import BusEksekutif
 from models.pemesanan_tiket import PemesananTiket
-from sqlalchemy.orm import joinedload
 from models.jadwal import Jadwal
-from database import SessionLocal
+from database.db import get_session
+
 
 def muat_pemesanan():
-    db = SessionLocal()
+    db = get_session()
 
     try:
         return db.query(PemesananTiket).options(
@@ -22,7 +23,7 @@ def muat_pemesanan():
 
 
 def ubah_status_pemesanan(id_pemesanan, status):
-    db = SessionLocal()
+    db = get_session()
 
     try:
         pemesanan = db.query(PemesananTiket).filter_by(
@@ -43,6 +44,7 @@ def ubah_status_pemesanan(id_pemesanan, status):
 
     finally:
         db.close()
+
 
 def tampilkan_pelanggan():
 
@@ -69,11 +71,14 @@ def tampilkan_pelanggan():
         ),
         None
     )
-    
+
+    if pelanggan_login is None:
+        st.error("Data pelanggan tidak ditemukan. Silakan login kembali.")
+        return
+
     if menu == "Beranda":
         st.title("Beranda Pelanggan")
         st.write(f"Selamat datang, {pelanggan_login.nama}!")
-
 
     elif menu == "Cari Perjalanan":
         st.title("Cari Perjalanan")
@@ -129,6 +134,9 @@ def tampilkan_pelanggan():
                     for j in hasil:
                         kendaraan = j.kendaraan
 
+                        if kendaraan is None:
+                            continue
+
                         pemesanan_aktif = [
                             p for p in st.session_state.pemesanan
                             if p.jadwal
@@ -140,10 +148,7 @@ def tampilkan_pelanggan():
                             p.jumlah_kursi for p in pemesanan_aktif
                         )
 
-                        sisa_kursi = (
-                            kendaraan.kapasitas - jumlah_terpesan
-                        )
-
+                        sisa_kursi = kendaraan.kapasitas - jumlah_terpesan
                         harga = kendaraan.hitung_tarif(j.jarak_km)
 
                         jenis_bus = (
@@ -191,10 +196,11 @@ def tampilkan_pelanggan():
             )
 
             for j in st.session_state.jadwal:
-
                 kendaraan = j.kendaraan
 
-                # Menghitung tiket yang sudah dipesan
+                if kendaraan is None:
+                    continue
+
                 pemesanan_aktif = [
                     p for p in st.session_state.pemesanan
                     if p.jadwal
@@ -208,7 +214,6 @@ def tampilkan_pelanggan():
 
                 kapasitas = kendaraan.kapasitas
                 sisa_kursi = kapasitas - jumlah_terpesan
-
                 harga = kendaraan.hitung_tarif(j.jarak_km)
 
                 jenis_bus = (
@@ -220,7 +225,6 @@ def tampilkan_pelanggan():
                 with st.expander(
                     f"{j.asal} → {j.tujuan} | {j.jam_berangkat}"
                 ):
-
                     st.subheader("Informasi Perjalanan")
 
                     st.write(f"**ID Jadwal:** {j.id_jadwal}")
@@ -230,7 +234,6 @@ def tampilkan_pelanggan():
                     st.write(f"**Jarak:** {j.jarak_km} KM")
 
                     st.divider()
-
                     st.subheader("Informasi Bus")
 
                     st.write(f"**Jenis Bus:** {jenis_bus}")
@@ -245,7 +248,6 @@ def tampilkan_pelanggan():
                             st.write(f"✓ {fasilitas}")
 
                     st.divider()
-
                     st.write(f"**Harga per Tiket:** Rp{harga:,.0f}")
 
                     if sisa_kursi > 0:
@@ -256,12 +258,18 @@ def tampilkan_pelanggan():
     elif menu == "Pemesanan Tiket":
         st.title("Pemesanan Tiket")
 
-        if not st.session_state.jadwal:
-            st.info("Belum ada jadwal perjalanan.")
+        jadwal_tersedia = [
+            j for j in st.session_state.jadwal
+            if j.kendaraan is not None
+        ]
+
+        if not jadwal_tersedia:
+            st.info("Belum ada jadwal perjalanan yang bisa dipesan.")
+
         else:
             jadwal_dipilih = st.selectbox(
                 "Pilih Jadwal Perjalanan",
-                st.session_state.jadwal,
+                jadwal_tersedia,
                 format_func=lambda j: (
                     f"{j.id_jadwal} | {j.asal} → {j.tujuan} "
                     f"| {j.jam_berangkat}"
@@ -271,7 +279,6 @@ def tampilkan_pelanggan():
             kendaraan = jadwal_dipilih.kendaraan
             kapasitas = kendaraan.kapasitas
 
-            # Menghitung jumlah tiket yang sudah dipesan
             pemesanan_aktif = [
                 p for p in st.session_state.pemesanan
                 if p.jadwal
@@ -323,7 +330,6 @@ def tampilkan_pelanggan():
                     "Semua kursi pada jadwal ini sudah dipesan."
                 )
 
-            # Menghitung harga
             harga_satuan = kendaraan.hitung_tarif(
                 jadwal_dipilih.jarak_km
             )
@@ -337,9 +343,7 @@ def tampilkan_pelanggan():
             st.write(f"**Jumlah Tiket:** {jumlah_pesan}")
             st.write(f"**Total Harga:** Rp{total_harga:,.0f}")
 
-            # Proses pemesanan
             if st.button("Pesan Tiket", use_container_width=True):
-
                 if jumlah_pesan <= 0:
                     st.warning("Silakan pilih jumlah tiket.")
 
@@ -347,19 +351,18 @@ def tampilkan_pelanggan():
                     st.error("Kapasitas bus tidak mencukupi.")
 
                 else:
+                    nomor_baru = max(
+                        (
+                            int(p.id_pemesanan[3:])
+                            for p in st.session_state.pemesanan
+                            if p.id_pemesanan.startswith("PSN")
+                            and p.id_pemesanan[3:].isdigit()
+                        ),
+                        default=0
+                    ) + 1
 
                     pemesanan_baru = PemesananTiket(
-                        id_pemesanan=(
-                            f"PSN{max(
-                                (
-                                    int(p.id_pemesanan[3:])
-                                    for p in st.session_state.pemesanan
-                                    if p.id_pemesanan.startswith("PSN")
-                                    and p.id_pemesanan[3:].isdigit()
-                                ),
-                                default=0
-                            ) + 1:03d}"
-                        ),
+                        id_pemesanan=f"PSN{nomor_baru:03d}",
                         tanggal_pesan=datetime.now().strftime(
                             "%Y-%m-%d %H:%M"
                         ),
@@ -371,7 +374,7 @@ def tampilkan_pelanggan():
                         jadwal=jadwal_dipilih
                     )
 
-                    db = SessionLocal()
+                    db = get_session()
 
                     try:
                         db.add(pemesanan_baru)
@@ -393,7 +396,6 @@ def tampilkan_pelanggan():
         st.title("Riwayat Pemesanan")
         st.write("Daftar tiket yang pernah kamu pesan.")
 
-        # Mengambil pemesanan milik pelanggan yang sedang login
         riwayat = [
             p for p in st.session_state.pemesanan
             if p.pelanggan is not None
@@ -424,29 +426,25 @@ def tampilkan_pelanggan():
 
                         kendaraan = p.jadwal.kendaraan
 
-                        jenis_bus = (
-                            "Bus Eksekutif"
-                            if isinstance(kendaraan, BusEksekutif)
-                            else "Bus Ekonomi"
-                        )
-
-                        st.write(f"**Jenis Bus:** {jenis_bus}")
+                        if kendaraan:
+                            jenis_bus = (
+                                "Bus Eksekutif"
+                                if isinstance(kendaraan, BusEksekutif)
+                                else "Bus Ekonomi"
+                            )
+                            st.write(f"**Jenis Bus:** {jenis_bus}")
 
                     st.write(f"**Jumlah Tiket:** {p.jumlah_kursi}")
                     st.write(f"**Total Harga:** Rp{p.total_harga:,.0f}")
                     st.write(f"**Status:** {p.status}")
-                    
+
                     if p.status == "Dipesan":
                         st.divider()
                         st.subheader("Pembayaran")
 
                         metode = st.selectbox(
                             "Pilih Metode Pembayaran",
-                            [
-                                "Transfer Bank",
-                                "QRIS",
-                                "Tunai"
-                            ],
+                            ["Transfer Bank", "QRIS", "Tunai"],
                             key=f"metode_{p.id_pemesanan}"
                         )
 
@@ -471,7 +469,9 @@ def tampilkan_pelanggan():
                                     st.error("Data pemesanan tidak ditemukan.")
 
                             except Exception as e:
-                                st.error(f"Gagal memperbarui pembayaran: {e}")
+                                st.error(
+                                    f"Gagal memperbarui pembayaran: {e}"
+                                )
 
                         st.divider()
 
@@ -495,8 +495,9 @@ def tampilkan_pelanggan():
                                     st.error("Data pemesanan tidak ditemukan.")
 
                             except Exception as e:
-                                st.error(f"Gagal membatalkan pemesanan: {e}")
-
+                                st.error(
+                                    f"Gagal membatalkan pemesanan: {e}"
+                                )
 
                     elif p.status == "Dibayar":
                         st.success("Pembayaran telah berhasil.")
@@ -505,10 +506,7 @@ def tampilkan_pelanggan():
                         st.subheader("🎫 E-Tiket Digital")
 
                         with st.container(border=True):
-                            st.markdown(
-                                f"## {p.id_pemesanan}"
-                            )
-
+                            st.markdown(f"## {p.id_pemesanan}")
                             st.caption("KODE PEMESANAN")
 
                             st.divider()
@@ -517,35 +515,23 @@ def tampilkan_pelanggan():
 
                             with col1:
                                 st.caption("NAMA PENUMPANG")
-                                st.write(
-                                    f"**{p.pelanggan.nama}**"
-                                )
+                                st.write(f"**{p.pelanggan.nama}**")
 
                                 st.caption("KOTA ASAL")
-                                st.write(
-                                    f"**{p.jadwal.asal}**"
-                                )
+                                st.write(f"**{p.jadwal.asal}**")
 
                                 st.caption("JAM KEBERANGKATAN")
-                                st.write(
-                                    f"**{p.jadwal.jam_berangkat}**"
-                                )
+                                st.write(f"**{p.jadwal.jam_berangkat}**")
 
                             with col2:
                                 st.caption("KOTA TUJUAN")
-                                st.write(
-                                    f"**{p.jadwal.tujuan}**"
-                                )
+                                st.write(f"**{p.jadwal.tujuan}**")
 
                                 st.caption("JUMLAH TIKET")
-                                st.write(
-                                    f"**{p.jumlah_kursi} Tiket**"
-                                )
+                                st.write(f"**{p.jumlah_kursi} Tiket**")
 
                                 st.caption("TANGGAL PEMESANAN")
-                                st.write(
-                                    f"**{p.tanggal_pesan}**"
-                                )
+                                st.write(f"**{p.tanggal_pesan}**")
 
                             st.divider()
 

@@ -10,7 +10,7 @@ from views.auth_view import tampilkan_auth
 from views.admin_view import tampilkan_admin
 from views.pelanggan_view import tampilkan_pelanggan
 
-from database import create_tables
+from database.db import create_tables
 
 
 st.set_page_config(
@@ -19,8 +19,11 @@ st.set_page_config(
     layout="wide"
 )
 
+
+# Inisialisasi database dan session
 create_tables()
 inisialisasi_session()
+
 
 # HALAMAN LOGIN
 if not st.session_state.login:

@@ -1,10 +1,11 @@
+
 import streamlit as st
 
 from sqlalchemy import or_, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
-from database import SessionLocal
+from database.db import get_session
 from models.pelanggan import Pelanggan
 from models.kendaraan import Kendaraan
 from models.jadwal import Jadwal
@@ -31,27 +32,37 @@ def inisialisasi_session():
         if key not in st.session_state:
             st.session_state[key] = nilai
 
-    # Sinkronisasi pelanggan dari database ke session
-    db = SessionLocal()
+    db = get_session()
 
     try:
+        # Mengambil data pelanggan
         st.session_state.pelanggan = db.query(Pelanggan).all()
+
+        # Mengambil data kendaraan
         st.session_state.kendaraan = db.query(Kendaraan).all()
 
+        # Mengambil jadwal beserta kendaraannya
         st.session_state.jadwal = db.query(Jadwal).options(
             joinedload(Jadwal.kendaraan)
         ).all()
 
+        # Mengambil pemesanan beserta relasinya
         st.session_state.pemesanan = db.query(PemesananTiket).options(
             joinedload(PemesananTiket.pelanggan),
-            joinedload(PemesananTiket.jadwal).joinedload(Jadwal.kendaraan)
+            joinedload(PemesananTiket.jadwal).joinedload(
+                Jadwal.kendaraan
+            )
         ).all()
+
     finally:
         db.close()
 
 
 def login(nama_email, password):
     nama_email = nama_email.strip()
+
+    if not nama_email or not password:
+        return False
 
     # Login Admin
     if (
@@ -62,7 +73,7 @@ def login(nama_email, password):
         st.session_state.role = "Admin"
         return True
 
-    db = SessionLocal()
+    db = get_session()
 
     try:
         akun = db.query(Pelanggan).filter(
@@ -90,16 +101,18 @@ def registrasi(nama, email, no_hp, password):
     email = email.strip()
     no_hp = no_hp.strip()
 
+    # Validasi data kosong
     if not nama or not email or not no_hp or not password:
         return False, "Semua data harus diisi."
 
+    # Validasi nomor HP
     if not no_hp.isdigit():
         return False, "Nomor HP hanya boleh berisi angka."
 
     if len(no_hp) < 10 or len(no_hp) > 15:
         return False, "Nomor HP harus terdiri dari 10–15 digit."
 
-    db = SessionLocal()
+    db = get_session()
 
     try:
         # Memeriksa email yang sudah terdaftar
@@ -123,9 +136,9 @@ def registrasi(nama, email, no_hp, password):
 
         semua_pelanggan = db.query(Pelanggan).all()
 
-        for p in semua_pelanggan:
+        for pelanggan in semua_pelanggan:
             try:
-                id_lama = str(p.id_pelanggan)
+                id_lama = str(pelanggan.id_pelanggan)
 
                 if id_lama.startswith("PLG"):
                     nomor = int(id_lama[3:])
@@ -139,6 +152,7 @@ def registrasi(nama, email, no_hp, password):
 
         id_baru = f"PLG{nomor_terakhir + 1:03d}"
 
+        # Membuat objek pelanggan baru
         pelanggan_baru = Pelanggan(
             id_pelanggan=id_baru,
             nama=nama,
@@ -150,7 +164,7 @@ def registrasi(nama, email, no_hp, password):
         db.add(pelanggan_baru)
         db.commit()
 
-        # Sinkronisasi session setelah data disimpan
+        # Memperbarui data pelanggan di session
         st.session_state.pelanggan = db.query(Pelanggan).all()
 
         return True, (
