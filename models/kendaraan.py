@@ -1,5 +1,27 @@
 
-class Kendaraan:
+from sqlalchemy import Column, String, Integer, Float
+from database import Base
+from sqlalchemy.orm import relationship
+
+
+class Kendaraan(Base):
+    __tablename__ = "kendaraan"
+
+    id_kendaraan = Column(String(20), primary_key=True)
+    plat_nomor = Column(String(20), unique=True, nullable=False)
+    kapasitas = Column(Integer, nullable=False)
+    tarif_per_km = Column(Float, nullable=False)
+
+    jenis = Column(String(30), nullable=False)
+    jadwal = relationship(
+        "Jadwal",
+        back_populates="kendaraan"
+    )
+    __mapper_args__ = {
+        "polymorphic_on": jenis,
+        "polymorphic_identity": "kendaraan"
+    }
+
     def __init__(self, id_kendaraan, plat_nomor,
                  kapasitas, tarif_per_km):
 

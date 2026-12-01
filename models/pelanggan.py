@@ -1,21 +1,28 @@
 
-class Pelanggan:
-    def __init__(self, id_pelanggan, nama,
-                 no_hp, riwayat_tiket):
-        self.id_pelanggan = id_pelanggan
-        self.nama = nama
-        self.no_hp = no_hp
-        self.riwayat_tiket = riwayat_tiket
+from sqlalchemy import Column, String
+from sqlalchemy.orm import relationship
 
-    def tambah_riwayat(self, pesanan):
-        self.riwayat_tiket.append(pesanan)
+from database import Base
 
-    def lihat_riwayat(self):
-        return self.riwayat_tiket
+
+class Pelanggan(Base):
+    __tablename__ = "pelanggan"
+
+    id_pelanggan = Column(String(10), primary_key=True)
+    nama = Column(String(100), nullable=False)
+    email = Column(String(100), unique=True, nullable=False)
+    no_hp = Column(String(15), unique=True, nullable=False)
+    password = Column(String(255), nullable=False)
+
+    pemesanan = relationship(
+        "PemesananTiket",
+        back_populates="pelanggan"
+    )
 
     def get_info(self):
         return (
             f"ID Pelanggan: {self.id_pelanggan}\n"
-            f"Nama: {self.nama}\n"
+            f"Nama Pelanggan: {self.nama}\n"
+            f"Email: {self.email}\n"
             f"No. HP: {self.no_hp}"
         )

@@ -1,14 +1,51 @@
 
-class PemesananTiket:
-    def __init__(self, id_pemesanan, tanggal_pesan,
-                 jumlah_kursi, daftar_kursi,
-                 total_harga, status):
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, JSON
+from sqlalchemy.orm import relationship
+
+from database import Base
+
+
+class PemesananTiket(Base):
+    __tablename__ = "pemesanan"
+
+    id_pemesanan = Column(String(20), primary_key=True)
+    tanggal_pesan = Column(String(30), nullable=False)
+    jumlah_kursi = Column(Integer, nullable=False)
+    daftar_kursi = Column(JSON, nullable=False, default=list)
+    total_harga = Column(Float, nullable=False)
+    status = Column(String(30), nullable=False)
+
+    pelanggan_id = Column(
+        String(10),
+        ForeignKey("pelanggan.id_pelanggan"),
+        nullable=False
+    )
+
+    jadwal_id = Column(
+        String(20),
+        ForeignKey("jadwal.id_jadwal"),
+        nullable=False
+    )
+
+    pelanggan = relationship(
+        "Pelanggan",
+        back_populates="pemesanan"
+    )
+    jadwal = relationship("Jadwal")
+
+    def __init__(
+        self, id_pemesanan, tanggal_pesan, jumlah_kursi,
+        daftar_kursi, total_harga, status,
+        pelanggan=None, jadwal=None
+    ):
         self.id_pemesanan = id_pemesanan
         self.tanggal_pesan = tanggal_pesan
         self.jumlah_kursi = jumlah_kursi
-        self.daftar_kursi = daftar_kursi
+        self.daftar_kursi = daftar_kursi if daftar_kursi is not None else []
         self.total_harga = total_harga
         self.status = status
+        self.pelanggan = pelanggan
+        self.jadwal = jadwal
 
     def pilih_kursi(self, nomor):
         self.daftar_kursi.append(nomor)
