@@ -76,107 +76,79 @@ Sistem ini memiliki dua aktor utama, yaitu Pelanggan dan Admin. Pelanggan dapat 
 4. Tiket diterbitkan berdasarkan pemesanan yang berhasil.
 5. Pengelolaan data dilakukan sesuai fungsi dan hak akses masing-masing aktor.
 
-## 8. Class Diagram
+## ## 8. Class Diagram
 
-Class diagram berikut menggambarkan struktur class dan hubungan antarclass dalam sistem.
+Class diagram berikut menggambarkan struktur class, atribut, method, inheritance, dan hubungan antarclass pada sistem pemesanan tiket bus.
 
 ```mermaid
 classDiagram
-    User <|-- Pelanggan
-    User <|-- Admin
-    Bus "1" --> "0..*" Jadwal
-    Rute "1" --> "0..*" Jadwal
-    Pelanggan "1" --> "0..*" Pemesanan
-    Jadwal "1" --> "0..*" Pemesanan
-    Jadwal "1" --> "1..*" Kursi
-    Pemesanan "1" --> "1..*" Penumpang
-    Pemesanan "1" --> "0..1" Pembayaran
-    Pemesanan "1" --> "0..1" Tiket
-    Kursi "1" --> "0..1" Tiket
- 
-    class User {
-        +int idUser
-        +string nama
-        +string email
-        +string passwordHash
-        +string role
-        +login()
-        +logout()
+    Kendaraan "1" --> "0..*" Jadwal : menggunakan
+    Jadwal "1" --> "0..*" PemesananTiket : untuk
+    Pelanggan "1" o-- "0..*" PemesananTiket : riwayat
+
+    BusEkonomi --|> Kendaraan
+    BusEksekutif --|> Kendaraan
+
+    PemesananTiket ..> KursiPenuhError
+    Pelanggan ..> PelangganTidakTerdaftarError
+
+    class Kendaraan {
+        -id_kendaraan: str
+        -plat_nomor: str
+        -kapasitas: int
+        -tarif_per_km: float
+        +get_info(): str
+        +hitung_tarif(jarak: float): float
+        +cek_kapasitas(jumlah: int): bool
     }
-    class Pelanggan {
-        +int idPelanggan
-        +registrasi()
-        +cariPerjalanan()
-        +pilihKursi()
-        +buatPemesanan()
-        +lihatRiwayat()
+
+    class BusEkonomi {
+        +hitung_tarif(jarak: float): float
     }
-    class Admin {
-        +int idAdmin
-        +kelolaBus()
-        +kelolaRute()
-        +kelolaJadwal()
-        +pantauPemesanan()
+
+    class BusEksekutif {
+        -fasilitas: list
+        +hitung_tarif(jarak: float): float
     }
-    class Bus {
-        +int idBus
-        +string namaBus
-        +string nomorKendaraan
-        +string kelas
-        +int kapasitas
-    }
-    class Rute {
-        +int idRute
-        +string kotaAsal
-        +string kotaTujuan
-    }
+
     class Jadwal {
-        +int idJadwal
-        +date tanggalBerangkat
-        +time jamBerangkat
-        +time estimasiTiba
-        +decimal harga
-        +cekKetersediaanKursi()
+        -id_jadwal: str
+        -asal: str
+        -tujuan: str
+        -tanggal: str
+        -jam_berangkat: str
+        -jarak_km: float
+        +get_info(): str
+        +validasi_jadwal(): bool
     }
-    class Kursi {
-        +int idKursi
-        +string nomorKursi
-        +string status
-        +cekStatus()
-        +ubahStatus()
+
+    class PemesananTiket {
+        -id_pemesanan: str
+        -tanggal_pesan: str
+        -jumlah_kursi: int
+        -daftar_kursi: list
+        -total_harga: float
+        -status: str
+        +pilih_kursi(nomor: int): void
+        +hitung_total(): float
+        +batalkan(): void
+        +cetak_tiket(): str
     }
-    class Pemesanan {
-        +int idPemesanan
-        +datetime tanggalPemesanan
-        +decimal totalBiaya
-        +string statusPemesanan
-        +buatPesanan()
-        +hitungTotal()
-        +batalkan()
+
+    class Pelanggan {
+        -id_pelanggan: str
+        -nama: str
+        -no_hp: str
+        -riwayat_tiket: list
+        +tambah_riwayat(pesanan): void
+        +lihat_riwayat(): list
+        +get_info(): str
     }
-    class Penumpang {
-        +int idPenumpang
-        +string nama
-        +string kontak
-        +perbaruiData()
+
+    class KursiPenuhError {
     }
-    class Pembayaran {
-        +int idPembayaran
-        +string metode
-        +decimal jumlah
-        +datetime tanggalPembayaran
-        +string statusPembayaran
-        +prosesSimulasi()
-        +perbaruiStatus()
-    }
-    class Tiket {
-        +int idTiket
-        +string kodeBooking
-        +string kodeTiket
-        +string nomorKursi
-        +string statusTiket
-        +terbitkan()
-        +tampilkan()
+
+    class PelangganTidakTerdaftarError {
     }
 ```
 
