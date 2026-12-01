@@ -281,10 +281,10 @@ Pengujian mencakup:
 
 | No. | Nama | NIM |
 |---|---|---|
-| 1 | Mohammad Amartana Nibras | 60225147 |
-| 2 | Abhirama Randhu Pattra | 60225129 |
+| 1 | Sausan Aliyah Syarifah | 60225061 |
+| 2 | Melani Nafisa | 60225077 |
 | 3 | Bagus Widagdo | 60225119 |
-| 4 | Zaki Rahul Fawas | 60225135 |
+| 4 | Mohammad Amartana Nibras | 60225147 |
 
 ## 14. Penutup
 
