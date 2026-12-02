@@ -325,3 +325,4 @@ Melalui proyek ini, diharapkan mahasiswa dapat memahami penerapan class, object,
 **Aplikasi:**
 
 [aplikasi-manajement-transportasi-umum-bus](https://aplikasi-manajement-transportasi-umum-bus.streamlit.app/)
+https://aplikasi-manajement-transportasi-umum-bus.streamlit.app/
