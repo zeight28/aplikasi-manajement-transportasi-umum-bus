@@ -10,7 +10,6 @@ class TestJadwal(unittest.TestCase):
             "J001",
             "Pekalongan",
             "Jakarta",
-            "25-11-2026",
             "08:00",
             350.0
         )
@@ -22,7 +21,6 @@ class TestJadwal(unittest.TestCase):
             "J002",
             "Pekalongan",
             "Pekalongan",
-            "25-11-2026",
             "08:00",
             350.0
         )
@@ -34,9 +32,19 @@ class TestJadwal(unittest.TestCase):
             "J003",
             "Pekalongan",
             "Jakarta",
-            "25-11-2026",
             "08:00",
             0
+        )
+
+        self.assertFalse(jadwal.validasi_jadwal())
+
+    def test_jam_berangkat_kosong(self):
+        jadwal = Jadwal(
+            "J004",
+            "Pekalongan",
+            "Jakarta",
+            "",
+            350.0
         )
 
         self.assertFalse(jadwal.validasi_jadwal())

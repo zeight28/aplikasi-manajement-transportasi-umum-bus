@@ -61,7 +61,8 @@ def tampilkan_pelanggan():
             "Jadwal Bus",
             "Pemesanan Tiket",
             "Riwayat Pemesanan"
-        ]
+        ],
+        key="menu_pelanggan"
     )
 
     pelanggan_login = next(
@@ -106,80 +107,103 @@ def tampilkan_pelanggan():
                 use_container_width=True
             )
 
+        # Simpan kriteria pencarian agar hasil tetap muncul
+        # ketika pengguna berpindah ke halaman pemesanan.
         if tombol_cari:
+            st.session_state.hasil_cari_asal = asal.strip()
+            st.session_state.hasil_cari_tujuan = tujuan.strip()
+
             if not asal.strip() and not tujuan.strip():
                 st.warning("Masukkan minimal kota asal atau kota tujuan.")
+                st.session_state.hasil_cari_aktif = False
+            else:
+                st.session_state.hasil_cari_aktif = True
+
+        if st.session_state.get("hasil_cari_aktif", False):
+            asal_cari = st.session_state.get("hasil_cari_asal", "")
+            tujuan_cari = st.session_state.get("hasil_cari_tujuan", "")
+
+            hasil = [
+                j for j in st.session_state.jadwal
+                if (
+                    not asal_cari
+                    or asal_cari.lower() in j.asal.lower()
+                )
+                and (
+                    not tujuan_cari
+                    or tujuan_cari.lower() in j.tujuan.lower()
+                )
+            ]
+
+            if not hasil:
+                st.warning("Jadwal perjalanan tidak ditemukan.")
 
             else:
-                hasil = [
-                    j for j in st.session_state.jadwal
-                    if (
-                        not asal.strip()
-                        or asal.strip().lower() in j.asal.lower()
+                st.success(
+                    f"Ditemukan {len(hasil)} jadwal perjalanan."
+                )
+
+                for j in hasil:
+                    kendaraan = j.kendaraan
+
+                    if kendaraan is None:
+                        continue
+
+                    pemesanan_aktif = [
+                        p for p in st.session_state.pemesanan
+                        if p.jadwal
+                        and p.jadwal.id_jadwal == j.id_jadwal
+                        and p.status != "Dibatalkan"
+                    ]
+
+                    jumlah_terpesan = sum(
+                        p.jumlah_kursi for p in pemesanan_aktif
                     )
-                    and (
-                        not tujuan.strip()
-                        or tujuan.strip().lower() in j.tujuan.lower()
-                    )
-                ]
 
-                if not hasil:
-                    st.warning("Jadwal perjalanan tidak ditemukan.")
+                    sisa_kursi = kendaraan.kapasitas - jumlah_terpesan
+                    harga = kendaraan.hitung_tarif(j.jarak_km)
 
-                else:
-                    st.success(
-                        f"Ditemukan {len(hasil)} jadwal perjalanan."
+                    jenis_bus = (
+                        "Bus Eksekutif"
+                        if isinstance(kendaraan, BusEksekutif)
+                        else "Bus Ekonomi"
                     )
 
-                    for j in hasil:
-                        kendaraan = j.kendaraan
+                    with st.container(border=True):
+                        st.subheader(f"{j.asal} → {j.tujuan}")
 
-                        if kendaraan is None:
-                            continue
+                        col1, col2 = st.columns(2)
 
-                        pemesanan_aktif = [
-                            p for p in st.session_state.pemesanan
-                            if p.jadwal
-                            and p.jadwal.id_jadwal == j.id_jadwal
-                            and p.status != "Dibatalkan"
-                        ]
+                        with col1:
+                            st.write(f"**ID Jadwal:** {j.id_jadwal}")
+                            st.write(f"**Jam Berangkat:** {j.jam_berangkat}")
+                            st.write(f"**Jenis Bus:** {jenis_bus}")
 
-                        jumlah_terpesan = sum(
-                            p.jumlah_kursi for p in pemesanan_aktif
-                        )
+                        with col2:
+                            st.write(f"**Jarak:** {j.jarak_km:,.1f} KM")
+                            st.write(f"**Sisa Kursi:** {sisa_kursi} kursi")
+                            st.write(f"**Harga Tiket:** Rp{harga:,.0f}")
 
-                        sisa_kursi = kendaraan.kapasitas - jumlah_terpesan
-                        harga = kendaraan.hitung_tarif(j.jarak_km)
+                        if sisa_kursi > 0:
+                            st.success("Jadwal tersedia.")
 
-                        jenis_bus = (
-                            "Bus Eksekutif"
-                            if isinstance(kendaraan, BusEksekutif)
-                            else "Bus Ekonomi"
-                        )
+                            if st.button(
+                                "🎫 Pesan Tiket",
+                                key=f"pesan_dari_pencarian_{j.id_jadwal}",
+                                use_container_width=True
+                            ):
+                                st.session_state.id_jadwal_dipilih = (
+                                    j.id_jadwal
+                                )
 
-                        with st.container(border=True):
-                            st.subheader(f"{j.asal} → {j.tujuan}")
+                                st.session_state.menu_pelanggan = (
+                                    "Pemesanan Tiket"
+                                )
 
-                            col1, col2 = st.columns(2)
+                                st.rerun()
 
-                            with col1:
-                                st.write(f"**ID Jadwal:** {j.id_jadwal}")
-                                st.write(f"**Jam Berangkat:** {j.jam_berangkat}")
-                                st.write(f"**Jenis Bus:** {jenis_bus}")
-
-                            with col2:
-                                st.write(f"**Jarak:** {j.jarak_km:,.1f} KM")
-                                st.write(f"**Sisa Kursi:** {sisa_kursi} kursi")
-                                st.write(f"**Harga Tiket:** Rp{harga:,.0f}")
-
-                            if sisa_kursi > 0:
-                                st.success("Jadwal tersedia.")
-                            else:
-                                st.warning("Bus sudah penuh.")
-
-                    st.info(
-                        "Untuk memesan tiket, buka menu Pemesanan Tiket."
-                    )
+                        else:
+                            st.warning("Bus sudah penuh.")
 
     elif menu == "Jadwal Bus":
         st.title("Jadwal Bus")
@@ -267,13 +291,42 @@ def tampilkan_pelanggan():
             st.info("Belum ada jadwal perjalanan yang bisa dipesan.")
 
         else:
-            jadwal_dipilih = st.selectbox(
+            # Ambil ID jadwal yang dipilih dari hasil pencarian.
+            id_dipilih = st.session_state.get("id_jadwal_dipilih")
+
+            daftar_id_jadwal = [
+                j.id_jadwal for j in jadwal_tersedia
+            ]
+
+            if id_dipilih not in daftar_id_jadwal:
+                id_dipilih = jadwal_tersedia[0].id_jadwal
+
+            index_dipilih = daftar_id_jadwal.index(id_dipilih)
+
+            id_jadwal_selectbox = st.selectbox(
                 "Pilih Jadwal Perjalanan",
-                jadwal_tersedia,
-                format_func=lambda j: (
-                    f"{j.id_jadwal} | {j.asal} → {j.tujuan} "
-                    f"| {j.jam_berangkat}"
-                )
+                daftar_id_jadwal,
+                index=index_dipilih,
+                format_func=lambda id_j: next(
+                    (
+                        f"{j.id_jadwal} | {j.asal} → {j.tujuan} "
+                        f"| {j.jam_berangkat}"
+                        for j in jadwal_tersedia
+                        if j.id_jadwal == id_j
+                    ),
+                    id_j
+                ),
+                key="selectbox_jadwal_pemesanan"
+            )
+
+            jadwal_dipilih = next(
+                j for j in jadwal_tersedia
+                if j.id_jadwal == id_jadwal_selectbox
+            )
+
+            # Simpan pilihan terbaru agar dapat digunakan kembali.
+            st.session_state.id_jadwal_dipilih = (
+                jadwal_dipilih.id_jadwal
             )
 
             kendaraan = jadwal_dipilih.kendaraan

@@ -1,6 +1,7 @@
 
 import unittest
-from models.kendaraan import Kendaraan
+
+from models import Kendaraan
 
 
 class TestKendaraan(unittest.TestCase):
