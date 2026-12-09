@@ -46,6 +46,12 @@ def ubah_status_pemesanan(id_pemesanan, status):
         db.close()
 
 
+def buka_pemesanan_dari_pencarian(id_jadwal):
+    """Pilih jadwal dan pindah ke menu pemesanan sebelum radio dirender ulang."""
+    st.session_state.id_jadwal_dipilih = id_jadwal
+    st.session_state.menu_pelanggan = "Pemesanan Tiket"
+
+
 def tampilkan_pelanggan():
 
     st.sidebar.title("🚌 Menu")
@@ -187,20 +193,13 @@ def tampilkan_pelanggan():
                         if sisa_kursi > 0:
                             st.success("Jadwal tersedia.")
 
-                            if st.button(
+                            st.button(
                                 "🎫 Pesan Tiket",
                                 key=f"pesan_dari_pencarian_{j.id_jadwal}",
-                                use_container_width=True
-                            ):
-                                st.session_state.id_jadwal_dipilih = (
-                                    j.id_jadwal
-                                )
-
-                                st.session_state.menu_pelanggan = (
-                                    "Pemesanan Tiket"
-                                )
-
-                                st.rerun()
+                                use_container_width=True,
+                                on_click=buka_pemesanan_dari_pencarian,
+                                args=(j.id_jadwal,)
+                            )
 
                         else:
                             st.warning("Bus sudah penuh.")
