@@ -15,6 +15,29 @@ def render_global_styles():
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color:#dce8f2 !important; }
     [data-testid="stSidebar"] [role="radiogroup"] label { border-radius:12px; padding:8px 10px; margin:3px 0; }
     [data-testid="stSidebar"] [role="radiogroup"] label:hover { background:rgba(255,255,255,.12); }
+    /* Tombol Logout: override warna teks putih global di sidebar agar kontras */
+    [data-testid="stSidebar"] div.stButton > button {
+        background:linear-gradient(135deg,#f4f8fb 0%,#e4eff3 100%) !important;
+        color:#173650 !important;
+        border:1px solid #c8dce5 !important;
+        border-radius:13px !important;
+        font-weight:800 !important;
+        box-shadow:0 5px 14px rgba(5,22,38,.14) !important;
+    }
+    [data-testid="stSidebar"] div.stButton > button * {
+        color:#173650 !important;
+        opacity:1 !important;
+    }
+    [data-testid="stSidebar"] div.stButton > button:hover {
+        background:linear-gradient(135deg,#dcefeb 0%,#c9e3df 100%) !important;
+        color:#123b4d !important;
+        border-color:#8ebeb7 !important;
+        box-shadow:0 8px 18px rgba(5,22,38,.2) !important;
+        transform:translateY(-1px);
+    }
+    [data-testid="stSidebar"] div.stButton > button:hover * {
+        color:#123b4d !important;
+    }
     h1,h2,h3 { font-family:'Manrope','DM Sans',sans-serif !important; color:#183653; letter-spacing:-.035em; }
     h1 { font-weight:800 !important; }
     [data-testid="stMetric"] { background:#fff; border:1px solid #e5edf3; border-radius:18px; padding:16px 18px; box-shadow:0 8px 24px rgba(26,55,82,.045); }
@@ -27,13 +50,15 @@ def render_global_styles():
     [data-testid="stExpander"] { background:#fff; border:1px solid #e5edf3; border-radius:15px; overflow:hidden; }
     [data-testid="stAlert"] { border-radius:13px; }
     hr { border-color:#e4ebf0; }
-    .hero-panel { position:relative; overflow:hidden; border-radius:24px; padding:28px 30px; margin:4px 0 22px; color:#fff; background:linear-gradient(112deg,#142b4a 0%,#285779 58%,#6caaa5 120%); box-shadow:0 16px 34px rgba(25,58,85,.15); }
-    .hero-panel:after { content:''; position:absolute; width:270px; height:270px; right:-80px; top:-140px; border-radius:50%; background:rgba(255,255,255,.09); }
-    .hero-kicker { color:#c8e2e2; text-transform:uppercase; letter-spacing:.16em; font-size:11px; font-weight:800; }
-    .hero-title { color:#fff !important; font-family:'Manrope',sans-serif; font-size:clamp(25px,3vw,38px); font-weight:800; line-height:1.12; margin:8px 0; }
-    .hero-subtitle { color:#e0edf3; font-size:14px; max-width:610px; line-height:1.65; }
-    .bus-art { display:flex; justify-content:center; align-items:center; min-height:145px; animation:busFloat 4s ease-in-out infinite; }
-    .bus-art svg { animation:busDrive 7s ease-in-out infinite alternate; }
+    .hero-panel { position:relative; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(210px,.8fr); align-items:center; gap:18px; overflow:hidden; border-radius:24px; padding:27px 30px; margin:4px 0 22px; color:#fff; background:linear-gradient(112deg,#142b4a 0%,#285779 58%,#6caaa5 120%); box-shadow:0 16px 34px rgba(25,58,85,.15); isolation:isolate; }
+    .hero-panel:before { content:''; position:absolute; z-index:-1; width:340px; height:340px; right:-105px; top:-205px; border-radius:50%; background:rgba(255,255,255,.09); }
+    .hero-panel:after { content:''; position:absolute; z-index:-1; width:220px; height:220px; right:18%; bottom:-185px; border-radius:50%; background:rgba(255,255,255,.055); }
+    .hero-content { position:relative; z-index:1; min-width:0; }
+    .hero-kicker { color:#d3e9e8; text-transform:uppercase; letter-spacing:.16em; font-size:11px; font-weight:800; }
+    .hero-title { color:#fff !important; font-family:'Manrope',sans-serif; font-size:clamp(25px,3vw,38px); font-weight:800; line-height:1.12; margin:8px 0; overflow-wrap:anywhere; }
+    .hero-subtitle { color:#f0f6f8; font-size:14px; max-width:610px; line-height:1.7; }
+    .bus-art { position:relative; z-index:1; display:flex; justify-content:center; align-items:center; min-height:120px; animation:busFloat 4s ease-in-out infinite; }
+    .bus-art svg { width:100%; max-width:390px; animation:busDrive 7s ease-in-out infinite alternate; filter:drop-shadow(0 12px 12px rgba(8,27,43,.18)); }
     @keyframes busFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
     @keyframes busDrive { from{transform:translateX(-12px)} to{transform:translateX(12px)} }
     .soft-card { background:#fff; border:1px solid #e4ebf0; border-radius:18px; padding:17px 18px; box-shadow:0 8px 22px rgba(28,57,82,.045); margin-bottom:12px; }
@@ -44,7 +69,8 @@ def render_global_styles():
     .payment-demo { background:linear-gradient(135deg,#fff9e9,#f5f8fb); border:1px dashed #c8b98d; border-radius:18px; padding:22px; text-align:center; }
     .payment-demo strong { color:#8b6823; letter-spacing:.08em; }
     .footer-note { color:#8293a2; font-size:11px; text-align:center; padding:18px 0 4px; }
-    @media (max-width:700px) { .hero-panel{padding:22px 20px}.bus-art{min-height:100px}.soft-card{padding:14px}.hero-subtitle{font-size:13px} }
+    @media (max-width:760px) { .hero-panel{grid-template-columns:1fr;gap:8px;padding:22px 20px}.bus-art{min-height:80px;justify-content:flex-end}.bus-art svg{max-width:300px}.soft-card{padding:14px}.hero-subtitle{font-size:13px} }
+    @media (prefers-reduced-motion:reduce) { .bus-art,.bus-art svg { animation:none !important; } div.stButton > button, div.stFormSubmitButton > button { transition:none; } }
     </style>
     """, unsafe_allow_html=True)
 
@@ -73,7 +99,7 @@ def render_hero(title, subtitle, kicker="PERJALANAN LEBIH NYAMAN"):
     title = escape(str(title))
     subtitle = escape(str(subtitle))
     kicker = escape(str(kicker))
-    st.markdown(f'''<section class="hero-panel"><div class="hero-kicker">{kicker}</div><div class="hero-title">{title}</div><div class="hero-subtitle">{subtitle}</div><div class="bus-art">{bus_svg("eksekutif")}</div></section>''', unsafe_allow_html=True)
+    st.markdown(f'''<section class="hero-panel"><div class="hero-content"><div class="hero-kicker">{kicker}</div><div class="hero-title">{title}</div><div class="hero-subtitle">{subtitle}</div></div><div class="bus-art">{bus_svg("eksekutif")}</div></section>''', unsafe_allow_html=True)
 
 
 def render_bus_card(kind="ekonomi"):

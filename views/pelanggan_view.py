@@ -87,6 +87,33 @@ def verifikasi_pembayaran_demo(id_pemesanan):
         db.close()
 
 
+
+
+def buka_menu_cari_tiket():
+    st.session_state.menu_pelanggan_v2 = "🔎 Cari Tiket"
+
+
+def buka_menu_jadwal():
+    st.session_state.menu_pelanggan_v2 = "🗓️ Jadwal"
+
+
+def mulai_pembayaran_dan_buka_menu(id_pemesanan, metode):
+    """Callback Streamlit agar status dan navigasi berubah sebelum rerun."""
+    ok, pesan = mulai_pembayaran(id_pemesanan, metode)
+    st.session_state["_notifikasi_pelanggan"] = (ok, pesan)
+    if ok:
+        st.session_state.menu_pelanggan_v2 = "💳 Pembayaran"
+
+
+def konfirmasi_demo_dan_buka_pesanan(id_pemesanan):
+    """Callback konfirmasi eksplisit untuk simulasi pembayaran."""
+    ok, pesan = verifikasi_pembayaran_demo(id_pemesanan)
+    st.session_state[f"konfirmasi_demo_{id_pemesanan}"] = False
+    st.session_state["_notifikasi_pelanggan"] = (ok, pesan)
+    if ok:
+        st.session_state.menu_pelanggan_v2 = "🧾 Pesanan"
+
+
 def ubah_status_pemesanan(id_pemesanan, status):
     db = get_session()
     try:
@@ -196,6 +223,10 @@ def tampilkan_pelanggan():
         "🧾 Pesanan", "💳 Pembayaran", "👤 Profil"
     ]
     menu = st.sidebar.radio("MENU PELANGGAN", menu_labels, key="menu_pelanggan_v2")
+    notifikasi = st.session_state.pop("_notifikasi_pelanggan", None)
+    if notifikasi:
+        berhasil, pesan = notifikasi
+        (st.success if berhasil else st.error)(pesan)
     st.sidebar.markdown("<div class='footer-note'>NusaBus · Demo akademik</div>", unsafe_allow_html=True)
 
     # Muat ulang data supaya status dan profil selalu konsisten dengan database.
@@ -214,6 +245,11 @@ def tampilkan_pelanggan():
         c1.metric("Total pesanan", total)
         c2.metric("Menunggu pembayaran", pending)
         c3.metric("Tiket terbayar", paid)
+        tombol_cari, tombol_jadwal, _ = st.columns([1, 1, 2])
+        with tombol_cari:
+            st.button("🔎 Cari Tiket", type="primary", use_container_width=True, on_click=buka_menu_cari_tiket)
+        with tombol_jadwal:
+            st.button("🗓️ Lihat Jadwal", use_container_width=True, on_click=buka_menu_jadwal)
         st.subheader("Rute yang tersedia")
         tersedia = [j for j in jadwal_semua if j.kendaraan and jumlah_kursi_tersisa(j, pemesanan_semua) > 0][:3]
         if not tersedia:
@@ -294,7 +330,7 @@ def tampilkan_pelanggan():
             jumlah = st.number_input("Jumlah tiket", min_value=1, max_value=max(1, sisa), value=1, step=1)
             harga = _harga(j)
             total = harga * int(jumlah)
-            st.markdown(f"<div class='soft-card'><div class='soft-muted'>RINGKASAN PEMESANAN</div><h3>{j.asal} → {j.tujuan}</h3><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'><span>{jumlah} tiket × Rp{harga:,.0f}</span><strong style='font-size:21px;color:#244e70'>Rp{total:,.0f}</strong></div></div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='soft-card'><div class='soft-muted'>RINGKASAN PEMESANAN</div><h3>{j.asal} → {j.tujuan}</h3><div class='soft-muted'>Keberangkatan: {j.tanggal_berangkat or "Tanggal belum ditentukan"} · {j.jam_berangkat}</div><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'><span>{jumlah} tiket × Rp{harga:,.0f}</span><strong style='font-size:21px;color:#244e70'>Rp{total:,.0f}</strong></div></div>", unsafe_allow_html=True)
             if st.button("Konfirmasi pemesanan", type="primary", use_container_width=True):
                 if int(jumlah) > sisa:
                     st.error("Jumlah kursi melebihi ketersediaan.")
@@ -332,10 +368,14 @@ def tampilkan_pelanggan():
                 _status_badge(p.status)
                 if p.status == "Dipesan":
                     metode = st.selectbox("Metode pembayaran", ["QRIS", "Transfer Bank", "Tunai"], key=f"metode_{p.id_pemesanan}")
-                    if st.button("Lanjut ke pembayaran", key=f"mulai_{p.id_pemesanan}", type="primary", use_container_width=True):
-                        ok, pesan = mulai_pembayaran(p.id_pemesanan, metode)
-                        (st.success if ok else st.error)(pesan)
-                        st.rerun()
+                    st.button(
+                        "Lanjut ke pembayaran",
+                        key=f"mulai_{p.id_pemesanan}",
+                        type="primary",
+                        use_container_width=True,
+                        on_click=mulai_pembayaran_dan_buka_menu,
+                        args=(p.id_pemesanan, metode)
+                    )
                     if st.button("Batalkan pesanan", key=f"batal_{p.id_pemesanan}"):
                         if ubah_status_pemesanan(p.id_pemesanan, "Dibatalkan"):
                             st.success("Pesanan dibatalkan.")
@@ -364,17 +404,34 @@ def tampilkan_pelanggan():
                 st.write(f"**Metode:** {p.metode_pembayaran or '-'}")
                 st.write(f"**Referensi DEMO:** `{p.referensi_pembayaran or '-'}`")
                 if p.metode_pembayaran == "QRIS":
-                    st.markdown("<div class='payment-demo'><div style='font-size:38px'>▦</div><strong>QRIS DEMO — TIDAK DAPAT DIPINDAI</strong><p style='color:#766b52;margin:8px 0 0'>Aplikasi belum terhubung ke penyedia QRIS. Tidak ada kode pembayaran aktif dan transaksi ini tidak dapat menerima uang sungguhan.</p></div>", unsafe_allow_html=True)
+                    st.markdown("<div class='payment-demo'><div style='font-size:38px;line-height:1.2'>▦</div><strong>QRIS BELUM TERHUBUNG · DEMO</strong><p style='color:#766b52;margin:8px 0 0'>Area ini hanya penanda metode QRIS, bukan kode QR pembayaran. Aplikasi belum terhubung ke penyedia QRIS sehingga tidak ada transaksi atau penerimaan uang sungguhan.</p></div>", unsafe_allow_html=True)
                 elif p.metode_pembayaran == "Transfer Bank":
                     st.info("DEMO: Informasi rekening tidak disediakan karena aplikasi belum terhubung dengan bank atau payment gateway.")
                 else:
                     st.info("DEMO: Pembayaran tunai harus dikonfirmasi petugas pada sistem operasional. Tombol di bawah hanya mensimulasikan konfirmasi.")
                 st.caption(f"Dibuat: {p.waktu_pembayaran or '-'}")
-                st.warning("Mode DEMO: tombol berikut hanya mengubah status simulasi. Jangan gunakan sebagai bukti pembayaran sungguhan.")
-                if st.button("Periksa Pembayaran · SIMULASI DEMO", key=f"verifikasi_{p.id_pemesanan}", type="primary", use_container_width=True):
-                    ok, pesan = verifikasi_pembayaran_demo(p.id_pemesanan)
-                    (st.success if ok else st.error)(pesan)
-                    st.rerun()
+                st.warning("Mode DEMO: tidak ada uang sungguhan yang diproses. Status belum lunas sampai simulasi dikonfirmasi.")
+                konfirmasi_key = f"konfirmasi_demo_{p.id_pemesanan}"
+                if not st.session_state.get(konfirmasi_key, False):
+                    if st.button("Periksa Pembayaran", key=f"periksa_{p.id_pemesanan}", type="primary", use_container_width=True):
+                        st.session_state[konfirmasi_key] = True
+                        st.rerun()
+                else:
+                    st.warning("Konfirmasi simulasi: tombol berikut akan mengubah status pesanan menjadi DIBAYAR untuk keperluan demonstrasi saja.")
+                    konfirmasi_col, batal_col = st.columns(2)
+                    with konfirmasi_col:
+                        st.button(
+                            "Konfirmasi Berhasil · DEMO",
+                            key=f"konfirmasi_{p.id_pemesanan}",
+                            type="primary",
+                            use_container_width=True,
+                            on_click=konfirmasi_demo_dan_buka_pesanan,
+                            args=(p.id_pemesanan,)
+                        )
+                    with batal_col:
+                        if st.button("Batalkan konfirmasi", key=f"batal_konfirmasi_{p.id_pemesanan}", use_container_width=True):
+                            st.session_state[konfirmasi_key] = False
+                            st.rerun()
 
     elif menu == "👤 Profil":
         render_hero("Profil saya", "Perbarui informasi akun dan jaga keamanan password-mu.", "PENGATURAN AKUN")

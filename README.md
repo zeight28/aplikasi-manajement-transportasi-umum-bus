@@ -10,7 +10,7 @@ Sistem memiliki dua aktor utama, yaitu **Pelanggan** dan **Admin**.
 
 Pelanggan dapat melakukan registrasi, login, memperbarui profil dan password, mencari jadwal perjalanan berdasarkan kota dan tanggal, memesan tiket, melakukan simulasi pembayaran, melihat riwayat pemesanan, dan mengakses e-tiket.
 
-Admin bertugas mengelola data kendaraan, jadwal perjalanan, serta memantau data pelanggan dan pemesanan tiket.
+Admin bertugas mengelola data kendaraan dan jadwal perjalanan, membuat contoh cepat trayek simulasi, serta memantau data pelanggan dan pemesanan tiket. Tanggal pada jadwal manual ditetapkan otomatis ke hari berikutnya; admin tidak perlu mengisi kolom tanggal.
 
 Aplikasi menggunakan database SQLite dengan SQLAlchemy sebagai ORM (Object Relational Mapper) untuk mengelola penyimpanan data.
 
@@ -48,7 +48,7 @@ Aplikasi menggunakan database SQLite dengan SQLAlchemy sebagai ORM (Object Relat
 - Melakukan pemesanan tiket.
 - Melihat total biaya pemesanan.
 - Melakukan simulasi pembayaran dengan status Menunggu Pembayaran.
-- Memeriksa pembayaran dalam mode DEMO sebelum status menjadi Dibayar.
+- Memeriksa pembayaran dalam mode DEMO, lalu melakukan konfirmasi kedua sebelum status menjadi Dibayar.
 - Melihat riwayat pemesanan dan bukti pembayaran/e-tiket.
 - Melihat tiket setelah pembayaran berhasil.
 - Membatalkan pemesanan.
@@ -97,7 +97,7 @@ Aplikasi menggunakan database SQLite dengan SQLAlchemy sebagai ORM (Object Relat
 
 1. Sistem berfokus pada pemesanan tiket bus antarkota.
 2. Sistem memiliki dua aktor utama, yaitu Pelanggan dan Admin.
-3. Pembayaran hanya berupa simulasi dan bukan transaksi keuangan sungguhan. QRIS yang ditampilkan hanya berupa informasi DEMO dan tidak dapat dipindai atau menerima pembayaran.
+3. Pembayaran hanya berupa simulasi dan bukan transaksi keuangan sungguhan. QRIS yang ditampilkan hanya berupa placeholder informasi DEMO, bukan kode QR pembayaran, sehingga tidak dapat dipindai atau menerima pembayaran.
 4. Tiket ditampilkan berdasarkan pemesanan yang telah berhasil dibayar.
 5. Data aplikasi disimpan menggunakan database SQLite.
 6. Pengelolaan data dilakukan sesuai fungsi dan hak akses masing-masing aktor.

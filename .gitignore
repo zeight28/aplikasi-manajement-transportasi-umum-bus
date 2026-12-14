@@ -1,7 +1,23 @@
+# Database lokal (jangan unggah data pengguna)
+*.db
+*.sqlite
+*.sqlite3
+
+# Virtual environment
 .venv/
 venv/
+env/
+
+# Cache dan file sementara Python
 __pycache__/
 *.py[cod]
-*.db
-.streamlit/secrets.toml
+.pytest_cache/
+
+# Rahasia dan konfigurasi lokal
 .env
+.env.*
+.streamlit/secrets.toml
+
+# Editor / sistem operasi
+.DS_Store
+Thumbs.db

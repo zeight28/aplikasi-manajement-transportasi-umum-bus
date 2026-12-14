@@ -74,6 +74,68 @@ def tampilkan_admin():
 
         st.divider()
         st.subheader("Tambah Kendaraan")
+        st.caption("Tambahkan armada satu per satu melalui formulir, atau gunakan contoh armada DEMO untuk mengisi data awal dengan cepat.")
+
+        if st.button(
+            "⚡ Contoh Cepat · Tambahkan 5 Armada DEMO",
+            key="contoh_cepat_kendaraan",
+            use_container_width=True,
+            type="primary"
+        ):
+            contoh_kendaraan = [
+                ("DMO-BUS-001", "DEMO-001", "ekonomi", 40, 1500),
+                ("DMO-BUS-002", "DEMO-002", "ekonomi", 45, 1600),
+                ("DMO-BUS-003", "DEMO-003", "eksekutif", 32, 2200),
+                ("DMO-BUS-004", "DEMO-004", "eksekutif", 30, 2500),
+                ("DMO-BUS-005", "DEMO-005", "ekonomi", 40, 1700),
+            ]
+
+            db_demo = get_session()
+            try:
+                kendaraan_db = db_demo.query(Kendaraan).all()
+                id_terpakai = {k.id_kendaraan.casefold() for k in kendaraan_db}
+                plat_terpakai = {k.plat_nomor.casefold() for k in kendaraan_db}
+                dibuat = 0
+                dilewati = 0
+
+                for id_bus, plat, jenis, kapasitas_demo, tarif_demo in contoh_kendaraan:
+                    if id_bus.casefold() in id_terpakai or plat.casefold() in plat_terpakai:
+                        dilewati += 1
+                        continue
+
+                    kelas_bus = BusEksekutif if jenis == "eksekutif" else BusEkonomi
+                    db_demo.add(kelas_bus(
+                        id_bus,
+                        plat,
+                        kapasitas_demo,
+                        tarif_demo
+                    ))
+                    id_terpakai.add(id_bus.casefold())
+                    plat_terpakai.add(plat.casefold())
+                    dibuat += 1
+
+                db_demo.commit()
+                st.session_state.kendaraan = db_demo.query(Kendaraan).all()
+
+                if dibuat:
+                    st.success(
+                        f"{dibuat} armada contoh berhasil ditambahkan. "
+                        "Seluruh data bertanda DEMO dan bukan armada operasional nyata."
+                    )
+                else:
+                    st.info("Semua armada contoh sudah tersedia. Tidak ada data duplikat yang ditambahkan.")
+
+                if dilewati:
+                    st.caption(f"{dilewati} data contoh dilewati karena ID atau plat nomornya sudah digunakan.")
+                st.rerun()
+
+            except Exception as e:
+                db_demo.rollback()
+                st.error(f"Gagal menambahkan contoh armada: {e}")
+            finally:
+                db_demo.close()
+
+        st.info("Armada contoh menggunakan ID dan plat DEMO agar mudah dibedakan dari data kendaraan asli.")
 
         with st.form("form_tambah_kendaraan"):
 
@@ -185,8 +247,9 @@ def tampilkan_admin():
                 else:
                     jenis = "Kendaraan"
 
+                label_demo = " · DATA DEMO" if k.id_kendaraan.startswith("DMO-BUS-") else ""
                 with st.expander(
-                    f"{k.id_kendaraan} - {k.plat_nomor} ({jenis})"
+                    f"{k.id_kendaraan} - {k.plat_nomor} ({jenis}){label_demo}"
                 ):
 
                     st.markdown(bus_svg("eksekutif" if isinstance(k, BusEksekutif) else "ekonomi"), unsafe_allow_html=True)
@@ -282,7 +345,7 @@ def tampilkan_admin():
         finally:
             db.close()
 
-        render_hero("Kelola jadwal bus", "Atur rute, tanggal, jam keberangkatan, dan kendaraan untuk setiap perjalanan.", "MANAJEMEN JADWAL")
+        render_hero("Kelola jadwal bus", "Atur rute, jam keberangkatan, jarak perjalanan, dan kendaraan untuk setiap perjalanan.", "MANAJEMEN JADWAL")
 
         st.divider()
         st.subheader("Tambah Jadwal")
@@ -294,7 +357,7 @@ def tampilkan_admin():
 
         else:
             st.info("Data jadwal simulasi dapat dibuat untuk kebutuhan demonstrasi. Pastikan label DEMO disampaikan saat presentasi.")
-            if st.button("✨ Tambahkan 5 trayek simulasi", use_container_width=True):
+            if st.button("⚡ Contoh Cepat · Tambahkan 5 Trayek", use_container_width=True, type="primary"):
                 contoh_rute = [
                     ("Pekalongan", "Semarang", 100.0, 0),
                     ("Pekalongan", "Jakarta", 350.0, 1),
@@ -349,11 +412,7 @@ def tampilkan_admin():
                 with col2:
                     tujuan = st.text_input("Kota Tujuan")
 
-                col3, col4 = st.columns(2)
-                with col3:
-                    tanggal_berangkat = st.date_input("Tanggal Keberangkatan", value=date.today() + timedelta(days=1))
-                with col4:
-                    jam = st.time_input("Jam Keberangkatan")
+                jam = st.time_input("Jam Keberangkatan")
 
                 jarak_km = st.number_input(
                     "Jarak Perjalanan (KM)",
@@ -402,7 +461,9 @@ def tampilkan_admin():
                             jam_berangkat=str(jam),
                             jarak_km=jarak_km,
                             kendaraan=kendaraan_dipilih,
-                            tanggal_berangkat=tanggal_berangkat.isoformat()
+                            # Tanggal jadwal manual ditetapkan otomatis untuk
+                            # menjaga filter tanggal pelanggan tetap berfungsi.
+                            tanggal_berangkat=(date.today() + timedelta(days=1)).isoformat()
                         )
 
                         if jadwal_baru.validasi_jadwal():
@@ -454,7 +515,9 @@ def tampilkan_admin():
                     f"{j.id_jadwal}{label_demo} | {j.asal} → {j.tujuan}"
                 ):
 
-                    st.text(j.get_info())
+                    st.write(f"**Rute:** {j.asal} → {j.tujuan}")
+                    st.write(f"**Jam Keberangkatan:** {j.jam_berangkat}")
+                    st.write(f"**Jarak Perjalanan:** {j.jarak_km:,.1f} km")
 
                     if j.kendaraan:
                         st.write("**Informasi Kendaraan**")
