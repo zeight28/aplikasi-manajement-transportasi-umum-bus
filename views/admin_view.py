@@ -135,7 +135,6 @@ def tampilkan_admin():
             finally:
                 db_demo.close()
 
-        st.info("Armada contoh menggunakan ID dan plat DEMO agar mudah dibedakan dari data kendaraan asli.")
 
         with st.form("form_tambah_kendaraan"):
 
