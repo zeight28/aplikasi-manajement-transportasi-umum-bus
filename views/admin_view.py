@@ -74,66 +74,7 @@ def tampilkan_admin():
 
         st.divider()
         st.subheader("Tambah Kendaraan")
-        st.caption("Tambahkan armada satu per satu melalui formulir, atau gunakan contoh armada DEMO untuk mengisi data awal dengan cepat.")
 
-        if st.button(
-            "⚡ Contoh Cepat · Tambahkan 5 Armada DEMO",
-            key="contoh_cepat_kendaraan",
-            use_container_width=True,
-            type="primary"
-        ):
-            contoh_kendaraan = [
-                ("DMO-BUS-001", "DEMO-001", "ekonomi", 40, 1500),
-                ("DMO-BUS-002", "DEMO-002", "ekonomi", 45, 1600),
-                ("DMO-BUS-003", "DEMO-003", "eksekutif", 32, 2200),
-                ("DMO-BUS-004", "DEMO-004", "eksekutif", 30, 2500),
-                ("DMO-BUS-005", "DEMO-005", "ekonomi", 40, 1700),
-            ]
-
-            db_demo = get_session()
-            try:
-                kendaraan_db = db_demo.query(Kendaraan).all()
-                id_terpakai = {k.id_kendaraan.casefold() for k in kendaraan_db}
-                plat_terpakai = {k.plat_nomor.casefold() for k in kendaraan_db}
-                dibuat = 0
-                dilewati = 0
-
-                for id_bus, plat, jenis, kapasitas_demo, tarif_demo in contoh_kendaraan:
-                    if id_bus.casefold() in id_terpakai or plat.casefold() in plat_terpakai:
-                        dilewati += 1
-                        continue
-
-                    kelas_bus = BusEksekutif if jenis == "eksekutif" else BusEkonomi
-                    db_demo.add(kelas_bus(
-                        id_bus,
-                        plat,
-                        kapasitas_demo,
-                        tarif_demo
-                    ))
-                    id_terpakai.add(id_bus.casefold())
-                    plat_terpakai.add(plat.casefold())
-                    dibuat += 1
-
-                db_demo.commit()
-                st.session_state.kendaraan = db_demo.query(Kendaraan).all()
-
-                if dibuat:
-                    st.success(
-                        f"{dibuat} armada contoh berhasil ditambahkan. "
-                        "Seluruh data bertanda DEMO dan bukan armada operasional nyata."
-                    )
-                else:
-                    st.info("Semua armada contoh sudah tersedia. Tidak ada data duplikat yang ditambahkan.")
-
-                if dilewati:
-                    st.caption(f"{dilewati} data contoh dilewati karena ID atau plat nomornya sudah digunakan.")
-                st.rerun()
-
-            except Exception as e:
-                db_demo.rollback()
-                st.error(f"Gagal menambahkan contoh armada: {e}")
-            finally:
-                db_demo.close()
 
 
         with st.form("form_tambah_kendaraan"):
