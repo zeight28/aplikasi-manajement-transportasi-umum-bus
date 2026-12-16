@@ -321,10 +321,6 @@ Melalui proyek ini, diharapkan mahasiswa dapat memahami penerapan class, object,
 
 ---
 
-**Repository GitHub:**
-
-[aplikasi-manajement-transportasi-umum-bus](https://github.com/zeight28/aplikasi-manajement-transportasi-umum-bus)
-
 **Aplikasi:**
 
 [aplikasi-manajement-transportasi-umum-bus](https://aplikasi-manajement-transportasi-umum-bus.streamlit.app/)
