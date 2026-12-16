@@ -11,7 +11,7 @@ def tampilkan_auth():
     with kiri:
         st.markdown("### 🧭 Perjalananmu, lebih terencana")
         st.markdown(f"<div class='soft-card'>{terminal_svg()}</div>", unsafe_allow_html=True)
-        st.markdown("<div class='soft-card'><h3>🚌 Pilihan armada</h3><div class='soft-muted'>Lihat kelas ekonomi dan eksekutif beserta informasi kendaraan.</div></div><div class='soft-card'><h3>🎟️ Pemesanan praktis</h3><div class='soft-muted'>Cari jadwal, pilih jumlah tiket, dan pantau status pesanan.</div></div><div class='soft-card'><h3>💳 Pembayaran transparan</h3><div class='soft-muted'>Pantau status pembayaran pesanan dengan mudah. Seluruh proses pembayaran di aplikasi ini hanya simulasi dan tidak memproses uang sungguhan.</div></div>", unsafe_allow_html=True)
+        st.markdown("<div class='soft-card'><h3>🚌 Pilihan armada</h3><div class='soft-muted'>Lihat kelas ekonomi dan eksekutif beserta informasi kendaraan.</div></div><div class='soft-card'><h3>🎟️ Pemesanan praktis</h3><div class='soft-muted'>Cari jadwal, pilih jumlah tiket, dan pantau status pesanan.</div></div><div class='soft-card'><h3>💳 Pembayaran transparan</h3><div class='soft-muted'>Pantau status pembayaran pesanan dengan mudah.</div></div>", unsafe_allow_html=True)
     with kanan:
         tab1, tab2 = st.tabs(["🔐 Masuk", "✨ Buat akun"])
         with tab1:
