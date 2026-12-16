@@ -356,7 +356,6 @@ def tampilkan_admin():
             )
 
         else:
-            st.info("Data jadwal simulasi dapat dibuat untuk kebutuhan demonstrasi. Pastikan label DEMO disampaikan saat presentasi.")
             if st.button("⚡ Contoh Cepat · Tambahkan 5 Trayek", use_container_width=True, type="primary"):
                 contoh_rute = [
                     ("Pekalongan", "Semarang", 100.0, 0),
