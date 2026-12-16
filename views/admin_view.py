@@ -296,42 +296,6 @@ def tampilkan_admin():
             )
 
         else:
-            if st.button("⚡ Contoh Cepat · Tambahkan 5 Trayek", use_container_width=True, type="primary"):
-                contoh_rute = [
-                    ("Pekalongan", "Semarang", 100.0, 0),
-                    ("Pekalongan", "Jakarta", 350.0, 1),
-                    ("Pekalongan", "Yogyakarta", 200.0, 2),
-                    ("Semarang", "Solo", 110.0, 3),
-                    ("Tegal", "Bandung", 260.0, 4),
-                ]
-                db_demo = get_session()
-                try:
-                    jadwal_db = db_demo.query(Jadwal).all()
-                    nomor_demo = max((int(j.id_jadwal[3:]) for j in jadwal_db if j.id_jadwal.startswith("DMO") and j.id_jadwal[3:].isdigit()), default=0) + 1
-                    dibuat = 0
-                    for idx, (kota_asal, kota_tujuan, jarak, hari) in enumerate(contoh_rute):
-                        ada = any(j.asal.lower() == kota_asal.lower() and j.tujuan.lower() == kota_tujuan.lower() for j in jadwal_db)
-                        if ada:
-                            continue
-                        kendaraan = st.session_state.kendaraan[idx % len(st.session_state.kendaraan)]
-                        db_demo.add(Jadwal(
-                            id_jadwal=f"DMO{nomor_demo:03d}", asal=kota_asal, tujuan=kota_tujuan,
-                            jam_berangkat=["07:00", "08:30", "09:00", "10:00", "19:00"][idx],
-                            jarak_km=jarak, kendaraan=kendaraan,
-                            tanggal_berangkat=(date.today() + timedelta(days=hari + 1)).isoformat()
-                        ))
-                        nomor_demo += 1
-                        dibuat += 1
-                    db_demo.commit()
-                    st.session_state.jadwal = db_demo.query(Jadwal).options(joinedload(Jadwal.kendaraan)).all()
-                    st.success(f"{dibuat} trayek simulasi berhasil ditambahkan. Data ini bukan jadwal operasional nyata.")
-                    st.rerun()
-                except Exception as exc:
-                    db_demo.rollback()
-                    st.error(f"Gagal membuat trayek simulasi: {exc}")
-                finally:
-                    db_demo.close()
-
             with st.form("form_tambah_jadwal"):
 
                 kendaraan_dipilih = st.selectbox(
